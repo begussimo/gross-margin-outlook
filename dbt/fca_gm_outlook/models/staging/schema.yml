@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: stg_financials__company_month
+    description: Realised gross margin and volume per company and month, typed. One row per company and month.
+    columns:
+      - name: company
+        data_tests: [not_null]
+      - name: report_month
+        description: First day of the report month.
+        data_tests: [not_null]
+      - name: gross_margin
+        data_tests: [not_null]
+      - name: volume
+        data_tests: [not_null]
+
+  - name: stg_pipeline__opportunity
+    description: CRM opportunities, typed and cleaned. One row per opportunity.
+    columns:
+      - name: opportunity_id
+        data_tests: [unique, not_null]
+      - name: company
+        data_tests: [not_null]
+      - name: stage
+        description: Open, Won or Lost.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Open', 'Won', 'Lost']
+      - name: offering
+        description: Enterprise, Platforms or Unknown (blank in the CRM).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Enterprise', 'Platforms', 'Unknown']
+      - name: segment
+        data_tests: [not_null]
+      - name: vertical
+        data_tests: [not_null]
+      - name: created_date
+        data_tests: [not_null]
+      - name: expected_gm_1y
+        description: Expected monthly gross margin once the deal is 12 months on the platform. NULL when the CRM has no value.
+      - name: closed_date
+        description: NULL while the opportunity is open.
+      - name: is_value_placeholder
+        description: True when expected_gm_1y is missing, zero, or a round multiple of 125 below 5,000.
+
+seeds:
+  - name: region_team
+    description: One Global row. Region and team do not exist in the case data; the real Salesforce fields replace this later.
+  - name: scenarios
+    description: >
+      The forecast scenarios. window_start and window_end define the "current execution" window ("auto" = the last 12 months
+      before the cutoff). The lever columns multiply win rate, deal value, new opportunities and opportunities on existing customers.

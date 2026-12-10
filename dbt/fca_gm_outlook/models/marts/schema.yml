@@ -1,0 +1,102 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: One row per month, Jan-2022 to Dec-2028. is_actual marks months with reported margin.
+    columns:
+      - name: month_start
+        data_tests: [unique, not_null]
+
+  - name: dim_region
+    description: Regions. Only Global in the case data.
+    columns:
+      - name: region_key
+        data_tests: [unique, not_null]
+
+  - name: dim_team
+    description: Commercial teams. Only Global in the case data.
+    columns:
+      - name: team_key
+        data_tests:
+          - unique
+          - not_null
+      - name: region_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_region')
+                field: region_key
+
+  - name: dim_company
+    description: One row per company in the CRM, customers and prospects, with offering, vertical, segment, region and team.
+    columns:
+      - name: company
+        data_tests: [unique, not_null]
+      - name: offering
+        data_tests: [not_null]
+      - name: region_key
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_region')
+                field: region_key
+
+  - name: dim_opportunity
+    description: One row per opportunity, cleaned and back-filled, with first/upsell for won deals.
+    columns:
+      - name: opportunity_id
+        data_tests: [unique, not_null]
+      - name: company
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: company
+
+  - name: fct_gross_margin_monthly
+    description: >
+      Actual gross margin and volume per company, deal and month. Both measures are actuals shared among started deals.
+      Summing any month gives exactly the reported total.
+    columns:
+      - name: company
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_company')
+                field: company
+      - name: opportunity_id
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_opportunity')
+                field: opportunity_id
+      - name: report_month
+        data_tests: [not_null]
+      - name: gross_margin
+        data_tests: [not_null]
+      - name: volume
+        data_tests: [not_null]
+
+  - name: fct_bookings
+    description: One row per closed opportunity with close month, cycle length and value.
+    columns:
+      - name: opportunity_id
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_opportunity')
+                field: opportunity_id
+      - name: close_month
+        data_tests: [not_null]
+
+  - name: fct_pipeline_snapshot
+    description: The pipeline as of the cutoff date, one row per opportunity created by then.
+    columns:
+      - name: opportunity_id
+        data_tests:
+          - unique
+          - not_null

@@ -1,0 +1,16 @@
+version: 2
+
+sources:
+  - name: adyen_finance_raw
+    description: Raw copies of the two case files, every column a string, loaded by sql/01_bronze_load.sql.
+    database: workspace
+    schema: adyen_finance_raw
+    config:
+      loaded_at_field: _ingested_at
+      freshness:
+        warn_after: {count: 35, period: day}
+    tables:
+      - name: financials
+        description: Realised results, one row per company and report month. Source file financials.csv.
+      - name: pipeline
+        description: CRM opportunities, open and closed. Source file pipeline.csv.

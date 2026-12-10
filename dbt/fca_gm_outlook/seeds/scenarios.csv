@@ -1,0 +1,12 @@
+scenario_id,window_start,window_end,lever_win_rate,lever_deal_value,lever_creation_rate,lever_upsell_rate,retention_monthly
+base,auto,auto,1.0,1.0,1.0,1.0,1.0
+exec_2024,2023-11-01,2024-10-31,1.0,1.0,1.0,1.0,1.0
+exec_2025,2024-11-01,2025-10-31,1.0,1.0,1.0,1.0,1.0
+win_plus10,auto,auto,1.1,1.0,1.0,1.0,1.0
+value_plus10,auto,auto,1.0,1.1,1.0,1.0,1.0
+creation_plus10,auto,auto,1.0,1.0,1.1,1.0,1.0
+upsell_plus10,auto,auto,1.0,1.0,1.0,1.1,1.0
+focus,auto,auto,1.1,1.1,1.1,1.1,1.0
+churn_low,auto,auto,1.0,1.0,1.0,1.0,0.999163
+churn_mid,auto,auto,1.0,1.0,1.0,1.0,0.997465
+churn_high,auto,auto,1.0,1.0,1.0,1.0,0.991258

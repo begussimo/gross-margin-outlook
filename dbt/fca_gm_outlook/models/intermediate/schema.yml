@@ -1,0 +1,73 @@
+version: 2
+
+models:
+  - name: int_company_month_spine
+    description: Every company x month from first margin month to the last month. Gaps would appear as filled months with 0.
+    columns:
+      - name: company
+        data_tests: [not_null]
+      - name: report_month
+        data_tests: [not_null]
+      - name: is_filled_month
+        description: True when the month had no reported margin and was filled with 0. None in this data.
+
+  - name: int_offering_backfill
+    description: Offering and vertical per opportunity, with Unknown filled from the same company's other opportunities where possible.
+    columns:
+      - name: opportunity_id
+        data_tests: [unique, not_null]
+
+  - name: int_opportunity_sequenced
+    description: Won deals numbered per company by close date. Deal 1 is the first deal, later ones are upsells.
+    columns:
+      - name: opportunity_id
+        data_tests: [unique, not_null]
+      - name: deal_rank
+        data_tests: [not_null]
+      - name: deal_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['first', 'upsell']
+
+  - name: int_company_golive
+    description: One row per company with a won deal. First margin month, first close date and the lag between them.
+    columns:
+      - name: company
+        data_tests: [unique, not_null]
+
+  - name: int_deal_start_month
+    description: The month each won deal starts producing margin.
+    columns:
+      - name: opportunity_id
+        data_tests: [unique, not_null]
+      - name: start_month
+        data_tests: [not_null]
+
+  - name: int_deal_gm_allocation
+    description: Company monthly margin and volume split across the company's started deals. Shares sum to 1 per company and month.
+    columns:
+      - name: allocated_gm
+        data_tests: [not_null]
+
+  - name: int_pipeline_asof
+    description: The pipeline as of var cutoff_date. Deals closed later are Open again; age_months and age_bucket are for Open deals.
+    columns:
+      - name: opportunity_id
+        data_tests: [unique, not_null]
+      - name: stage_asof
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Open', 'Won', 'Lost']
+
+  - name: int_closed_window
+    description: Won and lost deals closed in the last exec_window_months before the cutoff, with cycle length.
+    columns:
+      - name: opportunity_id
+        data_tests: [unique, not_null]
+      - name: stage
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['Won', 'Lost']

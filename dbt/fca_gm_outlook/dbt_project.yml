@@ -1,0 +1,39 @@
+name: fca_gm_outlook
+version: '1.0.0'
+config-version: 2
+profile: fca_gm_outlook
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+snapshot-paths: ["snapshots"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+clean-targets: ["target", "dbt_packages"]
+
+# Forecast parameters, shared with the notebooks. Override on the command line with --vars.
+vars:
+  cutoff_date: ''           # empty = automatic: the last day of the latest month with reported margin
+  horizon_months: 26
+  exec_window_months: 12
+
+# Folder -> schema routing (see macros/generate_schema_name.sql: the schema name is used as written).
+models:
+  fca_gm_outlook:
+    staging:
+      +schema: adyen_finance_staging
+      +materialized: table
+    intermediate:
+      +schema: adyen_finance_staging
+      +materialized: table
+    marts:
+      +schema: adyen_finance_marts
+      +materialized: table
+
+seeds:
+  fca_gm_outlook:
+    +schema: adyen_finance_staging
+
+snapshots:
+  fca_gm_outlook:
+    +schema: adyen_finance_snapshots

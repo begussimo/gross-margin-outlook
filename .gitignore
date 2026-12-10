@@ -1,0 +1,15 @@
+.DS_Store
+# local working material, not part of the shared project
+docs/
+eda/
+hex/
+presentation/
+tools/
+# dbt and python local artifacts
+dbt/**/target/
+dbt/**/dbt_packages/
+dbt/**/logs/
+.databricks/
+__pycache__/
+# dbt local user id
+.user.yml

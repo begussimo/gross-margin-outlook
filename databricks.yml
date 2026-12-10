@@ -1,0 +1,147 @@
+# Databricks Asset Bundle: the scheduled jobs of the gross margin outlook.
+#
+#   databricks bundle validate
+#   databricks bundle deploy -t dev          (copies notebooks, dbt project and sql to the workspace and creates the jobs)
+#   databricks bundle run fca_daily_refresh   (run a job now)
+#
+# Three jobs:
+#   fca_daily_refresh     every day 06:00 UTC: load new raw files, then dbt build (staging, intermediate, snapshot, marts)
+#   fca_scenario_run      on demand: notebooks 1 to 5 for one scenario at one cutoff and window
+#   fca_monthly_forecast  the 5th of every month 07:00 UTC: runs fca_scenario_run for every scenario and both backtests
+
+bundle:
+  name: fca_gm_outlook
+
+variables:
+  warehouse_id:
+    description: SQL warehouse used by the dbt task (Serverless Starter Warehouse).
+    default: 90ac2ec4db1c1086
+  notify_email:
+    description: Who gets an e-mail when a job fails. Defaults to the user who deploys.
+    default: ${workspace.current_user.userName}
+
+sync:
+  exclude:
+    - "*.md"
+    - img/**
+
+targets:
+  dev:
+    default: true
+    workspace:
+      host: https://dbc-144df132-7abf.cloud.databricks.com
+
+resources:
+  jobs:
+
+    fca_daily_refresh:
+      name: fca_daily_refresh
+      description: Load the raw files, then dbt build. Keeps staging, snapshot and marts fresh.
+      schedule:
+        quartz_cron_expression: "0 0 6 * * ?"
+        timezone_id: UTC
+        pause_status: UNPAUSED
+      email_notifications:
+        on_failure:
+          - ${var.notify_email}
+      environments:
+        - environment_key: dbt_env
+          spec:
+            environment_version: "3"
+            dependencies:
+              - dbt-databricks==1.13.1
+      tasks:
+        - task_key: load_bronze
+          notebook_task:
+            notebook_path: ./notebooks/nb_00_load_bronze.py
+        - task_key: dbt_build
+          depends_on:
+            - task_key: load_bronze
+          environment_key: dbt_env
+          dbt_task:
+            project_directory: ./dbt/fca_gm_outlook
+            commands:
+              - dbt build
+            warehouse_id: ${var.warehouse_id}
+            catalog: workspace
+            schema: adyen_finance_staging
+
+    fca_scenario_run:
+      name: fca_scenario_run
+      description: One forecast run, one scenario at one cutoff and window. Notebooks 1 to 5 in order.
+      max_concurrent_runs: 4
+      email_notifications:
+        on_failure:
+          - ${var.notify_email}
+      parameters:
+        - {name: run_id, default: manual}
+        - {name: scenario_id, default: base}
+        - {name: cutoff_date, default: auto}
+        - {name: window_start, default: auto}
+        - {name: window_end, default: auto}
+        - {name: horizon_months, default: "26"}
+        - {name: lever_win_rate, default: "1.0"}
+        - {name: lever_deal_value, default: "1.0"}
+        - {name: lever_creation_rate, default: "1.0"}
+        - {name: lever_upsell_rate, default: "1.0"}
+        - {name: retention_monthly, default: "1.0"}
+      tasks:
+        - task_key: nb_01_ramp_curve
+          notebook_task:
+            notebook_path: ./notebooks/nb_01_ramp_curve.py
+        - task_key: nb_02_hazard_and_values
+          depends_on:
+            - task_key: nb_01_ramp_curve
+          notebook_task:
+            notebook_path: ./notebooks/nb_02_hazard_and_values.py
+        - task_key: nb_03_installed_base
+          depends_on:
+            - task_key: nb_02_hazard_and_values
+          notebook_task:
+            notebook_path: ./notebooks/nb_03_installed_base.py
+        - task_key: nb_04_pipeline_layers
+          depends_on:
+            - task_key: nb_03_installed_base
+          notebook_task:
+            notebook_path: ./notebooks/nb_04_pipeline_layers.py
+        - task_key: nb_05_assemble_and_backtest
+          depends_on:
+            - task_key: nb_04_pipeline_layers
+          notebook_task:
+            notebook_path: ./notebooks/nb_05_assemble_and_backtest.py
+
+    fca_monthly_forecast:
+      name: fca_monthly_forecast
+      description: Starts one fca_scenario_run for every scenario in the seed and for both backtests.
+      schedule:
+        quartz_cron_expression: "0 0 7 5 * ?"
+        timezone_id: UTC
+        pause_status: UNPAUSED
+      email_notifications:
+        on_failure:
+          - ${var.notify_email}
+      tasks:
+        - task_key: list_runs
+          notebook_task:
+            notebook_path: ./notebooks/nb_list_runs.py
+        - task_key: run_scenarios
+          depends_on:
+            - task_key: list_runs
+          for_each_task:
+            inputs: "{{tasks.list_runs.values.runs}}"
+            concurrency: 2
+            task:
+              task_key: run_scenario
+              run_job_task:
+                job_id: ${resources.jobs.fca_scenario_run.id}
+                job_parameters:
+                  run_id: "{{job.run_id}}"
+                  scenario_id: "{{input.scenario_id}}"
+                  cutoff_date: "{{input.cutoff_date}}"
+                  window_start: "{{input.window_start}}"
+                  window_end: "{{input.window_end}}"
+                  lever_win_rate: "{{input.lever_win_rate}}"
+                  lever_deal_value: "{{input.lever_deal_value}}"
+                  lever_creation_rate: "{{input.lever_creation_rate}}"
+                  lever_upsell_rate: "{{input.lever_upsell_rate}}"
+                  retention_monthly: "{{input.retention_monthly}}"

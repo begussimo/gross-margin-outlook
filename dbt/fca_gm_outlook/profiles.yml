@@ -1,0 +1,13 @@
+# Connection to the Databricks workspace. No secrets in this file.
+# auth_type oauth: the first dbt command opens a browser for a one-time sign-in; the login is then cached.
+fca_gm_outlook:
+  target: dev
+  outputs:
+    dev:
+      type: databricks
+      host: dbc-144df132-7abf.cloud.databricks.com
+      http_path: /sql/1.0/warehouses/90ac2ec4db1c1086
+      catalog: workspace
+      schema: adyen_finance_staging
+      auth_type: oauth
+      threads: 4

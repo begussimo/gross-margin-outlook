@@ -1,0 +1,15 @@
+version: 2
+
+snapshots:
+  - name: snapshot_opportunity
+    description: >
+      History of every opportunity. Each run compares the staging table with the last run and, when the stage,
+      the expected margin or the close date changed, closes the old row (dbt_valid_to) and adds a new one.
+      The current row of each opportunity has dbt_valid_to empty. This is the real "as of" history going forward,
+      the equivalent of Salesforce OpportunityFieldHistory.
+    relation: ref('stg_pipeline__opportunity')
+    config:
+      schema: adyen_finance_snapshots
+      unique_key: opportunity_id
+      strategy: check
+      check_cols: [stage, expected_gm_1y, closed_date]
